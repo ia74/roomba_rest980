@@ -17,11 +17,13 @@ from homeassistant.util import dt as dt_util
 from .const import (
     cleanBaseMappings,
     errorMappings,
+    get_runtime_stats,
     jobInitiatorMappings,
     mopRanks,
     notReadyMappings,
     padMappings,
     phaseMappings,
+    runtime_sqft_to_m2,
 )
 from .RoombaSensor import RoombaCloudSensor, RoombaSensor
 
@@ -882,9 +884,8 @@ class RoombaTotalArea(RoombaSensor):
     def _handle_coordinator_update(self):
         """Update sensor when coordinator data changes."""
         data = self.coordinator.data or {}
-        runtimeStats = data.get("runtimeStats") or {}
-        sqft = runtimeStats.get("sqft")
-        self._attr_native_value = sqft
+        runtimeStats = get_runtime_stats(data)
+        self._attr_native_value = runtime_sqft_to_m2(runtimeStats.get("sqft"))
         self.async_write_ha_state()
 
 
@@ -904,10 +905,13 @@ class RoombaTotalTime(RoombaSensor):
     def _handle_coordinator_update(self):
         """Update sensor when coordinator data changes."""
         data = self.coordinator.data or {}
-        runtimeStats = data.get("runtimeStats") or {}
-        hr = runtimeStats.get("hr") or 0
-        timeMin = runtimeStats.get("min") or 0
-        self._attr_native_value = (hr * 60) + timeMin
+        runtimeStats = get_runtime_stats(data)
+        hr = runtimeStats.get("hr")
+        timeMin = runtimeStats.get("min")
+        if isinstance(hr, (int, float)) and isinstance(timeMin, (int, float)):
+            self._attr_native_value = (hr * 60) + timeMin
+        else:
+            self._attr_native_value = None
         self.async_write_ha_state()
 
 

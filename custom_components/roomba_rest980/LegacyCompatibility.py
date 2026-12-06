@@ -7,11 +7,13 @@ from .const import (
     cleanBaseMappings,
     cycleMappings,
     errorMappings,
+    get_runtime_stats,
     jobInitiatorMappings,
     mopRanks,
     notReadyMappings,
     padMappings,
     phaseMappings,
+    runtime_sqft_to_m2,
     yesNoMappings,
 )
 
@@ -106,10 +108,10 @@ def createExtendedAttributes(self) -> dict[str, any]:
     signal = data.get("signal") or {}
     rssi = signal.get("rssi")
     # Runtime Statistics
-    runtimeStats = data.get("runtimeStats")
-    sqft = runtimeStats.get("sqft") if runtimeStats is not None else None
-    hr = runtimeStats.get("hr") if runtimeStats is not None else None
-    timeMin = runtimeStats.get("min") if runtimeStats is not None else None
+    runtimeStats = get_runtime_stats(data)
+    sqft = runtimeStats.get("sqft")
+    hr = runtimeStats.get("hr")
+    timeMin = runtimeStats.get("min")
     # Mission totals
     bbmssn = data.get("bbmssn") or {}
     numMissions = bbmssn.get("nMssn")
@@ -132,10 +134,8 @@ def createExtendedAttributes(self) -> dict[str, any]:
     else:
         robotCleanMode = "n-a"
 
-    if isinstance(sqft, (int, float)):
-        total_area = f"{round(sqft / 10.764 * 100)}m²"
-    else:
-        total_area = None
+    area_m2 = runtime_sqft_to_m2(sqft)
+    total_area = f"{area_m2}m²" if area_m2 is not None else None
 
     if hr is not None and timeMin is not None:
         total_time = f"{hr}h {timeMin}m"
