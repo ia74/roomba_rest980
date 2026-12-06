@@ -238,3 +238,29 @@ zoneTypeMappings = {
     "default": "mdi:map-marker",
     "furniture": "mdi:sofa-single",
 }
+
+
+def get_runtime_stats(data: dict | None) -> dict:
+    """Return the lifetime runtime statistics (hr, min, sqft) from rest980 data.
+
+    Cloud-enabled/newer firmware report them under ``runtimeStats``. Local-only
+    rest980 on robots such as the i7 reports the same fields (hr, min, sqft)
+    under ``bbrun`` instead, so fall back to it.
+    """
+    data = data or {}
+    stats = data.get("runtimeStats")
+    if isinstance(stats, dict) and stats:
+        return stats
+    bbrun = data.get("bbrun")
+    return bbrun if isinstance(bbrun, dict) else {}
+
+
+def runtime_sqft_to_m2(sqft) -> int | None:
+    """Convert the runtime ``sqft`` counter to square metres.
+
+    The counter is reported in units of 100 sq ft (the legacy YAML and
+    LegacyCompatibility already apply this factor), or None if not numeric.
+    """
+    if isinstance(sqft, bool) or not isinstance(sqft, (int, float)):
+        return None
+    return round(sqft / 10.764 * 100)
